@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Панель публикации + Фото</title>
+    <style>
+        :root { --primary: #4CAF50; --bg: #121212; --text: #e0e0e0; --input-bg: #1e1e1e; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 15px; }
+        .container { max-width: 500px; margin: 0 auto; }
+        h2 { text-align: center; font-size: 20px; }
+        .tabs { display: flex; margin-bottom: 15px; border-bottom: 1px solid #333; }
+        .tab { flex: 1; text-align: center; padding: 10px; cursor: pointer; color: #888; font-weight: bold; }
+        .tab.active { color: var(--primary); border-bottom: 2px solid var(--primary); }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        textarea, input { width: 100%; box-sizing: border-box; background: var(--input-bg); color: var(--text); border: 1px solid #333; padding: 12px; border-radius: 8px; margin-bottom: 10px; font-size: 16px; }
+        textarea:focus, input:focus { outline: none; border-color: var(--primary); }
+        textarea { height: 120px; resize: vertical; }
+        button { width: 100%; background: var(--primary); color: white; border: none; padding: 14px; font-size: 16px; border-radius: 8px; font-weight: bold; cursor: pointer; margin-bottom: 15px; }
+        button:active { opacity: 0.8; }
+        button.secondary { background: #333; }
+        .log { background: #000; padding: 10px; border-radius: 8px; font-family: monospace; font-size: 12px; white-space: pre-wrap; min-height: 50px; border: 1px solid #333; color: #aaa; margin-top: 10px; }
+        .success { color: #4CAF50; }
+        .error { color: #f44336; }
+        .warning { color: #ff9800; }
+        label { font-size: 12px; color: #888; display: block; margin-bottom: 5px; }
+        .checkbox-group { display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap; }
+        .checkbox-item { background: #1e1e1e; padding: 8px 12px; border-radius: 20px; border: 1px solid #333; display: flex; align-items: center; gap: 5px; font-size: 14px; cursor: pointer; }
+        .checkbox-item input { width: auto; margin: 0; }
+        
+        /* Стили для загрузки фото */
+        .photo-upload { border: 2px dashed #444; border-radius: 8px; padding: 15px; text-align: center; margin-bottom: 15px; cursor: pointer; position: relative; }
+        .photo-upload:hover { border-color: var(--primary); }
+        .photo-upload input[type="file"] { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+        .photo-preview { max-width: 100%; max-height: 200px; border-radius: 8px; margin-top: 10px; display: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>Панель + Фото</h2>
+        
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('post')">Пост</div>
+            <div class="tab" onclick="switchTab('settings')">Настройки</div>
+        </div>
+
+        <!-- Вкладка Публикации -->
+        <div id="tab-post" class="tab-content active">
+            <textarea id="postText" placeholder="Что нового? Напишите пост здесь..."></textarea>
+            
+            <div class="photo-upload" onclick="document.getElementById('fileInput').click()">
+                <div id="fileStatus">📷 Нажмите, чтобы выбрать фото</div>
+                <input type="file" id="fileInput" accept="image/*" onchange="handleFileSelect(event)">
+                <img id="photoPreview" class="photo-preview">
+            </div>
+
+            <div class="checkbox-group">
+                <label class="checkbox-item"><input type="checkbox" id="chkMax" checked> MAX</label>
+                <label class="checkbox-item"><input type="checkbox" id="chkTG" checked> Telegram</label>
+                <label class="checkbox-item"><input type="checkbox" id="chkVK" checked> VK</label>
+                <label class="checkbox-item"><input type="checkbox" id="chkOK" checked> OK</label>
+            </div>
+
+            <button onclick="publishPost()">Опубликовать</button>
+            <div id="resultLog" class="log">Готов к публикации...</div>
+        </div>
+
+        <!-- Вкладка Настроек -->
+        <div id="tab-settings" class="tab-content">
+            <p style="font-size:12px; color:#888;">Введите ваши токены. Они сохранятся только в вашем браузере.</p>
+            
+            <label>MAX Токен</label>
+            <input type="password" id="cfgMaxToken" placeholder="Токен бота MAX">
+            <label>MAX ID Группы</label>
+            <input type="text" id="cfgMaxChatId" placeholder="ID группы MAX">
+            
+            <hr style="border-color:#333; margin: 15px 0;">
+
+            <label>Telegram Токен</label>
+            <input type="password" id="cfgTgToken" placeholder="Токен от @BotFather">
+            <label>Telegram ID Канала</label>
+            <input type="text" id="cfgTgChatId" placeholder="@channel или -100...">
+            
+            <hr style="border-color:#333; margin: 15px 0;">
+
+            <label>VK Токен</label>
+            <input type="password" id="cfgVkToken" placeholder="Токен сообщества VK">
+            <label>VK ID Сообщества (цифры)</label>
+            <input type="text" id="cfgVkGroupId" placeholder="Например: 12345678">
+            
+            <hr style="border-color:#333; margin: 15px 0;">
+
+            <label>OK Токен</label>
+            <input type="password" id="cfgOkToken" placeholder="Токен OK">
+            <label>OK ID Группы</label>
+            <input type="text" id="cfgOkGroupId" placeholder="ID группы OK">
+            <label>OK Application Key</label>
+            <input type="password" id="cfgOkAppKey" placeholder="Публичный ключ приложения">
+
+            <button onclick="saveSettings()">Сохранить настройки</button>
+        </div>
+    </div>
+
+    <script>
+        let currentFile = null;
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            
+            if (tabName === 'post') {
+                document.querySelectorAll('.tab')[0].classList.add('active');
+                document.getElementById('tab-post').classList.add('active');
+            } else {
+                document.querySelectorAll('.tab')[1].classList.add('active');
+                document.getElementById('tab-settings').classList.add('active');
+                loadSettingsToForm();
+            }
+        }
+
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (file) {
+                currentFile = file;
+                document.getElementById('fileStatus').innerText = "✅ Фото выбрано: " + file.name;
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = document.getElementById('photoPreview');
+                    img.src = e.target.result;
+                    img.style.display = 'block';
+                }
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function saveSettings() {
+            const cfg = {
+                maxToken: document.getElementById('cfgMaxToken').value.trim(),
+                maxChatId: document.getElementById('cfgMaxChatId').value.trim(),
+                tgToken: document.getElementById('cfgTgToken').value.trim(),
+                tgChatId: document.getElementById('cfgTgChatId').value.trim(),
+                vkToken: document.getElementById('cfgVkToken').value.trim(),
+                vkGroupId: document.getElementById('cfgVkGroupId').value.trim(),
+                okToken: document.getElementById('cfgOkToken').value.trim(),
+                okGroupId: document.getElementById('cfgOkGroupId').value.trim(),
+                okAppKey: document.getElementById('cfgOkAppKey').value.trim()
+            };
+            localStorage.setItem('myPublishConfig', JSON.stringify(cfg));
+            alert('Настройки успешно сохранены!');
+            switchTab('post');
+        }
+
+        function loadSettingsToForm() {
+            const saved = localStorage.getItem('myPublishConfig');
+            if (saved) {
+                const cfg = JSON.parse(saved);
+                document.getElementById('cfgMaxToken').value = cfg.maxToken || '';
+                document.getElementById('cfgMaxChatId').value = cfg.maxChatId || '';
+                document.getElementById('cfgTgToken').value = cfg.tgToken || '';
+                document.getElementById('cfgTgChatId').value = cfg.tgChatId || '';
+                document.getElementById('cfgVkToken').value = cfg.vkToken || '';
+                document.getElementById('cfgVkGroupId').value = cfg.vkGroupId || '';
+                document.getElementById('cfgOkToken').value = cfg.okToken || '';
+                document.getElementById('cfgOkGroupId').value = cfg.okGroupId || '';
+                document.getElementById('cfgOkAppKey').value = cfg.okAppKey || '';
+            }
+        }
+
+        async function publishPost() {
+            const text = document.getElementById('postText').value.trim();
+            if (!text && !currentFile) return alert('Введите текст или выберите фото!');
+
+            const saved = localStorage.getItem('myPublishConfig');
+            if (!saved) return alert('Сначала перейдите во вкладку "Настройки" и введите ваши токены!');
+            const cfg = JSON.parse(saved);
+
+            const logDiv = document.getElementById('resultLog');
+            logDiv.innerHTML = 'Начинаю публикацию...\n';
+            
+            const tasks = [];
+
+            // 1. MAX (с поддержкой фото)
+            if (document.getElementById('chkMax').checked && cfg.maxToken && cfg.maxChatId) {
+                let body, headers = { "Authorization": cfg.maxToken };
+                if (currentFile) {
+                    body = new FormData();
+                    body.append('chat_id', cfg.maxChatId);
+                    body.append('text', text);
+                    body.append('photo', currentFile);
+                } else {
+                    body = JSON.stringify({ chat_id: cfg.maxChatId, text: text });
+                    headers["Content-Type"] = "application/json";
+                }
+                tasks.push(fetch("https://platform-api2.max.ru/messages", {
+                    method: "POST", headers: headers, body: body
+                }).then(async r => {
+                    if(!r.ok) throw new Error(await r.text());
+                    logDiv.innerHTML += `<span class="success">MAX: Отправлено</span>\n`;
+                }).catch(e => {
+                    logDiv.innerHTML += `<span class="error">MAX: Ошибка (${e.message})</span>\n`;
+                }));
+            }
+
+            // 2. Telegram (с поддержкой фото)
+            if (document.getElementById('chkTG').checked && cfg.tgToken && cfg.tgChatId) {
+                let url = `https://api.telegram.org/bot${cfg.tgToken}/`;
+                let body, headers = {};
+                if (currentFile) {
+                    url += "sendPhoto";
+                    body = new FormData();
+                    body.append('chat_id', cfg.tgChatId);
+                    body.append('caption', text);
+                    body.append('photo', currentFile);
+                } else {
+                    url += "sendMessage";
+                    headers = { "Content-Type": "application/json" };
+                    body = JSON.stringify({ chat_id: cfg.tgChatId, text: text });
+                }
+                tasks.push(fetch(url, { method: "POST", headers: headers, body: body })
+                .then(async r => {
+                    const data = await r.json();
+                    if(!data.ok) throw new Error(data.description);
+                    logDiv.innerHTML += `<span class="success">Telegram: Отправлено</span>\n`;
+                }).catch(e => {
+                    logDiv.innerHTML += `<span class="error">Telegram: Ошибка (${e.message})</span>\n`;
+                }));
+            }
+
+            // 3. VK (с поддержкой фото)
+            if (document.getElementById('chkVK').checked && cfg.vkToken && cfg.vkGroupId) {
+                if (currentFile) {
+                    // VK требует 3 шага для фото: получить адрес, загрузить, сохранить
+                    tasks.push((async () => {
+                        try {
+                            // Шаг 1: Получить адрес для загрузки
+                            let res = await fetch(`https://api.vk.com/method/photos.getWallUploadServer?group_id=${cfg.vkGroupId}&access_token=${cfg.vkToken}&v=5.199`).then(r=>r.json());
+                            if(res.error) throw new Error(res.error.error_msg);
+                            
+                            // Шаг 2: Загрузить фото
+                            let formData = new FormData();
+                            formData.append('photo', currentFile);
+                            let uploadRes = await fetch(res.response.upload_url, { method: 'POST', body: formData }).then(r=>r.json());
+                            
+                            // Шаг 3: Сохранить фото
+                            let saveUrl = new URL("https://api.vk.com/method/photos.saveWallPhoto");
+                            saveUrl.searchParams.append("group_id", cfg.vkGroupId);
+                            saveUrl.searchParams.append("photo", uploadRes.photo);
+                            saveUrl.searchParams.append("server", uploadRes.server);
+                            saveUrl.searchParams.append("hash", uploadRes.hash);
+                            saveUrl.searchParams.append("access_token", cfg.vkToken);
+                            saveUrl.searchParams.append("v", "5.199");
+                            
+                            let saveRes = await fetch(saveUrl, { method: 'POST' }).then(r=>r.json());
+                            if(saveRes.error) throw new Error(saveRes.error.error_msg);
+                            
+                            // Шаг 4: Опубликовать пост с фото
+                            let photoId = `photo${saveRes.response[0].owner_id}_${saveRes.response[0].id}`;
+                            let postData = new URLSearchParams({
+                                owner_id: `-${cfg.vkGroupId}`, message: text, attachments: photoId, access_token: cfg.vkToken, v: "5.199"
+                            });
+                            let postRes = await fetch("https://api.vk.com/method/wall.post", { method: "POST", body: postData }).then(r=>r.json());
+                            if(postRes.error) throw new Error(postRes.error.error_msg);
+                            
+                            logDiv.innerHTML += `<span class="success">VK: Отправлено с фото</span>\n`;
+                        } catch(e) {
+                            logDiv.innerHTML += `<span class="error">VK: Ошибка (${e.message})</span>\n`;
+                        }
+                    })());
+                } else {
+                    const vkParams = new URLSearchParams({ owner_id: `-${cfg.vkGroupId}`, message: text, access_token: cfg.vkToken, v: "5.199" });
+                    tasks.push(fetch("https://api.vk.com/method/wall.post", { method: "POST", body: vkParams })
+                    .then(r => r.json())
+                    .then(data => {
+                        if(data.error) throw new Error(data.error.error_msg);
+                        logDiv.innerHTML += `<span class="success">VK: Отправлено (текст)</span>\n`;
+                    }).catch(e => {
+                        logDiv.innerHTML += `<span class="error">VK: Ошибка (${e.message})</span>\n`;
+                    }));
+                }
+            }
+
+            // 4. OK (без фото, только текст)
+            if (document.getElementById('chkOK').checked && cfg.okToken && cfg.okGroupId && cfg.okAppKey) {
+                const attachment = JSON.stringify({ media: [{ type: "text", text: text }] });
+                const okParams = new URLSearchParams({
+                    method: "mediatopic.post", application_key: cfg.okAppKey, gid: cfg.okGroupId,
+                    type: "GROUP_THEME", attachment: attachment, access_token: cfg.okToken, format: "json"
+                });
+                tasks.push(fetch("https://api.ok.ru/fb.do", { method: "POST", body: okParams })
+                .then(r => r.json())
+                .then(data => {
+                    if(data.error_code) throw new Error(data.error_msg);
+                    logDiv.innerHTML += `<span class="success">OK: Отправлено (только текст)</span>\n`;
+                    if(currentFile) logDiv.innerHTML += `<span class="warning">⚠️ OK: Фото нужно прикрепить вручную в приложении!</span>\n`;
+                }).catch(e => {
+                    logDiv.innerHTML += `<span class="error">OK: Ошибка (${e.message})</span>\n`;
+                }));
+            }
+
+            if (tasks.length === 0) return logDiv.innerHTML = 'Ничего не выбрано или не заполнены настройки.';
+            await Promise.all(tasks);
+            logDiv.innerHTML += '\nГотово!';
+        }
+    </script>
+</body>
+  </html>
