@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Мои ссылки</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+        :root {
+            --bg-color: #0f1115;
+            --surface: rgba(30, 33, 40, 0.7);
+            --surface-border: rgba(255, 255, 255, 0.08);
+            --primary: #6366f1;
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --tg-color: #2AABEE;
+            --vk-color: #0077FF;
+            --max-color: #8b5cf6;
+            --ok-color: #EE8208;
+            --site-color: #10b981;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; font-family: 'Inter', -apple-system, sans-serif; }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(circle at 50% 0%, rgba(99, 102, 241, 0.15), transparent 40%),
+                radial-gradient(circle at 50% 100%, rgba(168, 85, 247, 0.1), transparent 40%);
+            color: var(--text-main);
+            margin: 0;
+            padding: 30px 20px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .header { text-align: center; margin-bottom: 25px; }
+        .avatar {
+            width: 80px; height: 80px; border-radius: 50%;
+            background: linear-gradient(135deg, #1e1e24, #2a2a35);
+            border: 2px solid rgba(255,255,255,0.1);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 36px; margin: 0 auto 15px auto;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+        }
+
+        h1 { font-size: 22px; margin: 0 0 5px 0; background: linear-gradient(to right, #818cf8, #c084fc); -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-weight: 700; }
+        p.subtitle { color: var(--text-muted); font-size: 14px; margin: 0; }
+
+        /* Главные вкладки */
+        .main-tabs { display: flex; width: 100%; max-width: 400px; gap: 10px; margin-bottom: 20px; }
+        .main-tab {
+            flex: 1; text-align: center; padding: 15px; background: var(--surface);
+            border: 1px solid var(--surface-border); border-radius: 16px;
+            cursor: pointer; font-weight: 600; color: var(--text-muted); transition: 0.3s;
+        }
+        .main-tab.active { background: linear-gradient(135deg, rgba(99, 102, 241, 0.2), rgba(168, 85, 247, 0.1)); border-color: var(--primary); color: var(--text-main); box-shadow: 0 0 15px rgba(99, 102, 241, 0.2); }
+
+        /* Контейнеры для списков */
+        .view { display: none; width: 100%; max-width: 400px; flex-direction: column; gap: 12px; }
+        .view.active { display: flex; }
+
+        /* Карточки ссылок */
+        .link-card {
+            display: flex; align-items: center; padding: 16px 20px;
+            background: var(--surface); border: 1px solid var(--surface-border);
+            border-radius: 16px; text-decoration: none; color: var(--text-main);
+            font-weight: 600; font-size: 15px; transition: 0.2s; backdrop-filter: blur(10px);
+        }
+        .link-card:active { transform: scale(0.97); }
+        
+        .icon {
+            width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center;
+            font-size: 18px; margin-right: 15px; background: rgba(255,255,255,0.05); flex-shrink: 0;
+        }
+
+        .tg .icon { background: rgba(42, 171, 238, 0.15); color: var(--tg-color); }
+        .vk .icon { background: rgba(0, 119, 255, 0.15); color: var(--vk-color); }
+        .max .icon { background: rgba(139, 92, 246, 0.15); color: var(--max-color); }
+        .ok .icon { background: rgba(238, 130, 8, 0.15); color: var(--ok-color); }
+        .custom-site .icon { background: rgba(16, 185, 129, 0.15); color: var(--site-color); }
+
+        .arrow { margin-left: auto; color: var(--text-muted); font-size: 18px; }
+        
+        /* Кнопка удаления */
+        .delete-btn { margin-left: 10px; background: rgba(239, 68, 68, 0.2); color: #ef4444; border: none; border-radius: 8px; padding: 8px 10px; font-size: 16px; cursor: pointer; }
+        .delete-btn:active { background: rgba(239, 68, 68, 0.4); }
+
+        /* Форма добавления */
+        .add-form {
+            display: flex; flex-direction: column; gap: 10px; margin-top: 15px;
+            padding: 15px; background: var(--surface); border: 1px dashed var(--surface-border); border-radius: 16px;
+        }
+        .add-form input {
+            width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--surface-border);
+            background: rgba(0,0,0,0.2); color: var(--text-main); font-size: 14px;
+        }
+        .add-form input:focus { outline: none; border-color: var(--primary); }
+        .add-form button {
+            width: 100%; padding: 12px; border-radius: 10px; border: none; background: var(--primary);
+            color: white; font-weight: 600; font-size: 15px; cursor: pointer;
+        }
+        .add-form button:active { opacity: 0.8; }
+        
+        .form-title { font-size: 13px; font-weight: 600; color: var(--text-muted); margin-bottom: 5px; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div class="avatar">🛠️</div>
+        <h1>Мастер Роман</h1>
+        <p class="subtitle">Честный ремонт стиральных машин</p>
+    </div>
+
+    <div class="main-tabs">
+        <div class="main-tab active" onclick="switchTab('socials')" id="tab-socials">Мои соцсети</div>
+        <div class="main-tab" onclick="switchTab('sites')" id="tab-sites">Мои сайты</div>
+    </div>
+
+    <!-- Вкладка 1: Соцсети -->
+    <div id="view-socials" class="view active">
+        <a href="https://t.me/konsulthat" class="link-card tg" target="_blank">
+            <div class="icon">✈️</div> Telegram <div class="arrow">→</div>
+        </a>
+        <a href="https://max.ru/join/dXuaXak97Ji2aTzF-tzCcxOwzhdSBtvyuBFqoeo3Klc" class="link-card max" target="_blank">
+            <div class="icon">💬</div> MAX <div class="arrow">→</div>
+        </a>
+        <a href="https://vk.ru/id1020658558" class="link-card vk" target="_blank">
+            <div class="icon">🅥</div> ВКонтакте <div class="arrow">→</div>
+        </a>
+        <a href="https://ok.ru/profile/910756975143" class="link-card ok" target="_blank">
+            <div class="icon">🅾️</div> Одноклассники <div class="arrow">→</div>
+        </a>
+
+        <div class="add-form">
+            <div class="form-title">Добавить новую соцсеть</div>
+            <input type="text" id="newSocialName" placeholder="Название (напр. YouTube)">
+            <input type="url" id="newSocialUrl" placeholder="Ссылка (https://...)">
+            <button type="button" onclick="addSocial()">Добавить</button>
+        </div>
+    </div>
+
+    <!-- Вкладка 2: Сайты -->
+    <div id="view-sites" class="view">
+        <div id="sites-list" style="display: flex; flex-direction: column; gap: 12px;"></div>
+
+        <div class="add-form">
+            <div class="form-title">Добавить новый сайт</div>
+            <input type="text" id="newSiteName" placeholder="Название (напр. Мой блог)">
+            <input type="url" id="newSiteUrl" placeholder="Ссылка (https://...)">
+            <button type="button" onclick="addSite()">Добавить сайт</button>
+        </div>
+    </div>
+
+    <script>
+        // === ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК ===
+        function switchTab(tab) {
+            document.getElementById('tab-socials').classList.remove('active');
+            document.getElementById('tab-sites').classList.remove('active');
+            document.getElementById('view-socials').classList.remove('active');
+            document.getElementById('view-sites').classList.remove('active');
+
+            if (tab === 'socials') {
+                document.getElementById('tab-socials').classList.add('active');
+                document.getElementById('view-socials').classList.add('active');
+            } else {
+                document.getElementById('tab-sites').classList.add('active');
+                document.getElementById('view-sites').classList.add('active');
+            }
+        }
+
+        // === РАБОТА С САЙТАМИ ===
+        let mySites = JSON.parse(localStorage.getItem('my_custom_sites')) || [];
+        
+        function renderSites() {
+            const list = document.getElementById('sites-list');
+            list.innerHTML = '';
+            
+            mySites.forEach((site, index) => {
+                const a = document.createElement('a');
+                a.href = site.url;
+                a.target = '_blank';
+                a.className = 'link-card custom-site';
+                a.innerHTML = `
+                    <div class="icon">🌐</div> 
+                    <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 180px;">${site.name}</span>
+                    <div class="arrow">→</div>
+                    <button class="delete-btn" onclick="deleteSite(event, ${index})">✖</button>
+                `;
+                list.appendChild(a);
+            });
+        }
+
+        function addSite() {
+            const nameInput = document.getElementById('newSiteName');
+            const urlInput = document.getElementById('newSiteUrl');
+            const name = nameInput.value.trim();
+            let url = urlInput.value.trim();
+            
+            if (!name || !url) return alert('Заполните название и ссылку!');
+            if (!url.startsWith('http')) url = 'https://' + url;
+
+            // ДОБАВЛЯЕМ В КОНЕЦ МАССИВА, А НЕ ПЕРЕЗАПИСЫВАЕМ
+            mySites.push({ name: name, url: url });
+            localStorage.setItem('my_custom_sites', JSON.stringify(mySites));
+            
+            nameInput.value = '';
+            urlInput.value = '';
+            renderSites();
+        }
+
+        function deleteSite(event, index) {
+            event.preventDefault(); // Останавливаем клик по ссылке
+            if(confirm('Удалить этот сайт?')) {
+                mySites.splice(index, 1);
+                localStorage.setItem('my_custom_sites', JSON.stringify(mySites));
+                renderSites();
+            }
+        }
+
+        // === РАБОТА С СОЦСЕТЯМИ ===
+        let mySocials = JSON.parse(localStorage.getItem('my_custom_socials')) || [];
+        
+        function renderSocials() {
+            const container = document.getElementById('view-socials');
+            const form = container.querySelector('.add-form');
+            
+            container.querySelectorAll('.custom-social').forEach(el => el.remove());
+
+            mySocials.forEach((soc, index) => {
+                const a = document.createElement('a');
+                a.href = soc.url;
+                a.target = '_blank';
+                a.className = 'link-card custom-site custom-social'; 
+                a.innerHTML = `
+                    <div class="icon">🔗</div> 
+                    <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 180px;">${soc.name}</span>
+                    <div class="arrow">→</div>
+                    <button class="delete-btn" onclick="deleteSocial(event, ${index})">✖</button>
+                `;
+                container.insertBefore(a, form);
+            });
+        }
+
+        function addSocial() {
+            const nameInput = document.getElementById('newSocialName');
+            const urlInput = document.getElementById('newSocialUrl');
+            const name = nameInput.value.trim();
+            let url = urlInput.value.trim();
+            
+            if (!name || !url) return alert('Заполните название и ссылку!');
+            if (!url.startsWith('http')) url = 'https://' + url;
+
+            mySocials.push({ name: name, url: url });
+            localStorage.setItem('my_custom_socials', JSON.stringify(mySocials));
+            
+            nameInput.value = '';
+            urlInput.value = '';
+            renderSocials();
+        }
+
+        function deleteSocial(event, index) {
+            event.preventDefault();
+            if(confirm('Удалить эту соцсеть?')) {
+                mySocials.splice(index, 1);
+                localStorage.setItem('my_custom_socials', JSON.stringify(mySocials));
+                renderSocials();
+            }
+        }
+
+        // Инициализация
+        renderSites();
+        renderSocials();
+    </script>
+</body>
+</html>
