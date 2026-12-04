@@ -185,6 +185,13 @@
 
   <section class="panel" id="p-post" role="tabpanel" aria-labelledby="t-post" hidden>
     <div class="block">
+      <h2>Попросить Claude написать пост</h2>
+      <input type="text" id="topic" placeholder="О чём пост? (необязательно)">
+      <button class="btn" id="askClaude" type="button">Написать пост с Claude</button>
+      <p class="hint">Нажмите: запрос скопируется и откроется приложение Claude. Вставьте запрос, получите пост, скопируйте его и вернитесь сюда. Здесь нажмите «Вставить».</p>
+    </div>
+
+    <div class="block">
       <h2>Текст поста</h2>
       <textarea id="post" placeholder="Напишите пост или выберите заготовку ниже"></textarea>
       <div class="meta"><span id="count">0 символов</span></div>
@@ -194,6 +201,7 @@
 
       <div class="row2">
         <button class="btn grow" id="copy" type="button">Копировать</button>
+        <button class="btn ghost" id="paste" type="button">Вставить</button>
         <button class="btn ghost" id="share" type="button" hidden>Поделиться</button>
         <button class="btn ghost" id="clear" type="button">Очистить</button>
       </div>
@@ -271,7 +279,8 @@
     'vk.com': 'com.vkontakte.android',
     'vk.ru': 'com.vkontakte.android',
     'ok.ru': 'ru.ok.android',
-    'max.ru': 'ru.oneme.app'
+    'max.ru': 'ru.oneme.app',
+    'claude.ai': 'com.anthropic.claude'
   };
   function appUrl(u) {
     var x;
@@ -436,6 +445,27 @@
   $('copy').addEventListener('click', function () {
     if (!post.value.trim()) { toast('Сначала напишите пост'); return; }
     copyText(post.value).then(function (ok) { toast(ok ? 'Пост скопирован' : 'Не удалось скопировать'); });
+  });
+  $('askClaude').addEventListener('click', function () {
+    var topic = $('topic').value.trim();
+    var prompt =
+      'Напиши пост для моих групп (Telegram, ВКонтакте, MAX, Одноклассники). ' +
+      'Я мастер по ремонту стиральных машин, пишу от первого лица, подпись «Мастер Роман». ' +
+      'Тема: ' + (topic || 'предложи сам, что сейчас актуально для клиентов') + '. ' +
+      'Живой текст с эмодзи, до 800 знаков, в конце призыв позвонить с меткой [телефон]. ' +
+      'Не выдумывай цены, сроки и гарантии, которых я не называл.';
+    copyText(prompt).then(function (ok) {
+      toast(ok ? 'Запрос скопирован, вставьте его в Claude' : 'Не удалось скопировать запрос');
+      openLink('https://claude.ai/new');
+    });
+  });
+  $('paste').addEventListener('click', function () {
+    if (!navigator.clipboard || !navigator.clipboard.readText) { toast('Вставьте текст вручную'); return; }
+    navigator.clipboard.readText().then(function (t) {
+      if (!t) { toast('Буфер обмена пуст'); return; }
+      post.value = t; state.draft = t; save(); updateCount();
+      toast('Текст вставлен');
+    }, function () { toast('Нет доступа к буферу, вставьте вручную'); });
   });
   $('clear').addEventListener('click', function () {
     if (post.value && !confirm('Очистить текст поста?')) return;
